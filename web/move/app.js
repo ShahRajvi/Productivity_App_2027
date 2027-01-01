@@ -250,14 +250,15 @@ $('l-kind').append(...Object.keys(KINDS).map((k) => new Option(KINDS[k], k)));
 let entry = null;
 function openLog(e) {
   entry = e; $('l-title').textContent = e.id ? 'Edit entry' : 'Log an activity'; $('l-del').hidden = !e.id; $('l-kind').value = kindOf(e); $('l-kind').disabled = !!e.sets; $('l-day').value = e.day || today(); $('l-day').max = today();
-  $('l-mins').value = e.mins || ''; $('l-gym').checked = e.gym === true; $('l-note').value = e.note || ''; $('l-err').textContent = ''; box('log');
+  $('l-mins').value = e.mins || ''; $('l-cal').value = e.cal || ''; $('l-gym').checked = e.gym === true; $('l-note').value = e.note || ''; $('l-err').textContent = ''; box('log');
 }
 $('l-kind').onchange = () => { if ($('l-kind').value === 'gym') $('l-gym').checked = true; };
 $('l-cancel').onclick = () => $('log').close();
 $('l-form').onsubmit = (ev) => {
   ev.preventDefault(); const day = $('l-day').value, kind = $('l-kind').value;
   if (!day || day > today()) return void ($('l-err').textContent = 'Pick today or an earlier day.');
-  const part = { kind, day, mins: Math.min(900, Math.max(0, Math.round(+$('l-mins').value || 0))), gym: $('l-gym').checked, note: $('l-note').value.trim() };
+  const part = { kind, day, mins: Math.min(900, Math.max(0, Math.round(+$('l-mins').value || 0))), gym: $('l-gym').checked, note: $('l-note').value.trim() }, cal = Math.min(9999, Math.max(0, Math.round(+$('l-cal').value || 0)));
+  if (cal || entry.cal) part.cal = cal;
   $('log').close();
   if (entry.id) { const old = entry; putLog({ ...entry, ...part, name: part.kind === entry.kind ? entry.name : '' }); toast('Changed', () => putLog(old)); } else add(part, `${KINDS[kind]} logged`);
 };
@@ -306,13 +307,13 @@ $('i-form').onsubmit = (ev) => {
   toast(`${plural(fresh.length, 'workout')} from your watch saved`, () => { made.forEach(dropLog); old.forEach(putLog); });
 };
 
-// ---- the link to Little Worlds: which kinds were done on which day, and the active calories a watch measured
+// ---- the link to Little Worlds: which kinds were done on which day, with names and minutes, and active calories
 let told = '';
 function tell() {
   if (!embed || !ready()) return;
-  const to = today(), from = shift(to, -13), days = {}, cal = {};
-  for (const e of log) if (e.day >= from && e.day <= to) { (days[e.day] ||= {})[group(e)] = true; if (e.cal > 0) cal[e.day] = (cal[e.day] || 0) + e.cal; }
-  const msg = { app: 'move', v: 1, from, to, days, cal }, key = JSON.stringify(msg);
+  const to = today(), from = shift(to, -13), days = {}, cal = {}, did = {};
+  for (const e of [...log].sort((a, b) => a.at - b.at)) if (e.day >= from && e.day <= to) { (days[e.day] ||= {})[group(e)] = true; (did[e.day] ||= []).push({ k: group(e), n: e.kind === 'stretch' ? 'Stretching' : e.name || KINDS[kindOf(e)], m: e.mins || 0 }); if (e.cal > 0) cal[e.day] = (cal[e.day] || 0) + e.cal; }
+  const msg = { app: 'move', v: 1, from, to, days, cal, did }, key = JSON.stringify(msg);
   if (key === told) return;
   told = key; embed.emit(msg);
 }

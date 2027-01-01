@@ -27,7 +27,7 @@ It prints your https address.
 
     docker compose --profile web up -d
 
-Caddy gets the https certificate by itself. Anyone can see the sign-in page this way, so use a long password.
+Caddy gets the https certificate by itself. Anyone can see the sign-in page this way, so use a long password there. The app accepts 3 characters, which is only safe on a home network or a private one such as Tailscale.
 
 **Your home network only.** Set `BIND=0.0.0.0` in `.env`, run `docker compose up -d`, and open `http://SERVER-ADDRESS:8080`. Passwords aren't encrypted on the way, so only do this on a network you trust.
 

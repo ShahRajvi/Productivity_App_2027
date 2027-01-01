@@ -41,6 +41,7 @@ const queue = {};            // one write at a time per document
 //   mins     how long it takes         small  the version that still counts on a hard day
 //   goal     id in lists/goals         off    paused       link  what a linked app ticks off, a key of LINKS
 //   steps    lines of what to do next, picked by mode: loop, stay (keep the last), stop (then finished), week (Monday first)
+// A day document also holds moved ([{ k, n, m }]: kind, name and minutes of each thing logged in Move).
 // A day document holds done, small, skip and extra ({taskId: true}), order ([taskId]), hard (true) and from ({taskId: true}, ticked by a linked app).
 const info = (day) => days[day] || {};
 const done = (t, day) => info(day).done?.[t.id] === true;
@@ -368,7 +369,7 @@ function follow() {
   if (!tasksLive || !daysLive) return;
   for (const app in heard) {
     const m = heard[app], mine = tasks.filter((t) => appOf(t) === app);
-    for (let d = m.from, i = 0; (mine.length || app === 'meals') && d <= m.to && d <= today() && i < 31; d = shift(d, 1), i++) {
+    for (let d = m.from, i = 0; (mine.length || SHOWN.includes(app)) && d <= m.to && d <= today() && i < 31; d = shift(d, 1), i++) {
       const did = Object.hasOwn(m.days, d) ? m.days[d] : {}, part = { done: {}, from: {} };
       for (const t of mine) {
         const yes = did?.[t.link] === true, was = info(d).from?.[t.id] === true;
@@ -385,11 +386,18 @@ function follow() {
         }
         if (Object.keys(log).length) Object.assign(part, { food, ate: log });
       }
-      const cal = app === 'move' ? Math.min(9999, Math.round(num(m.cal?.[d]))) : 0; if (app === 'move' && cal !== num(info(d).moveCal)) part.moveCal = cal;   // active calories from the watch
-      if (Object.keys(part.from).length || part.ate || 'moveCal' in part) patchDay(d, part);
+      const cal = app === 'move' ? Math.min(9999, Math.round(num(m.cal?.[d]))) : 0; if (app === 'move' && cal !== num(info(d).moveCal)) part.moveCal = cal;   // active calories
+      // Everything logged in Move shows on the dashboard, planned or not.
+      if (app === 'move' && m.did && typeof m.did === 'object') {
+        const list = (Array.isArray(m.did[d]) ? m.did[d] : []).filter((x) => x && typeof x.n === 'string').slice(0, 12).map((x) => ({ k: String(x.k).slice(0, 12), n: x.n.slice(0, 60), m: Math.min(999, Math.max(0, Math.round(num(x.m)))) })), sig = (l) => l.map((x) => `${x.k}|${x.n}|${x.m}`).join('\n');
+        if (sig(list) !== sig(moved(d))) part.moved = list;
+      }
+      if (Object.keys(part.from).length || part.ate || 'moveCal' in part || part.moved) patchDay(d, part);
     }
   }
 }
+const SHOWN = ['move', 'meals'];   // what is logged in these shows on the dashboard even when no task is linked to them
+const moved = (d) => Array.isArray(info(d).moved) ? info(d).moved : [];
 const mounted = {};
 function openApp(sec) {
   for (const x of $('linked').children) { const on = x === sec; x.inert = !on; x.classList.toggle('open', on); x.btn.setAttribute('aria-expanded', on); }
@@ -400,7 +408,7 @@ async function mount() {
   // Also on the dashboard, where the Today page is parked out of sight, so work finished in another app ticks its card there too.
   if ($('today').hidden && $('dashboard').hidden) return;
   for (const app in APPS) {
-    if (mounted[app] || !tasks.some((t) => !t.ended && !t.off && appOf(t) === app)) continue;
+    if (mounted[app]) continue;
     mounted[app] = true;
     // The app starts straight away behind the page, so its finished work still ticks tasks here; the button only shows it.
     const sec = document.createElement('section'), at = Object.keys(APPS).indexOf(app), btn = mk('button'); sec.className = 'linked'; sec.inert = true;
@@ -569,6 +577,7 @@ function fill(f) {
   $('f-mins').value = f.mins || ''; $('f-small').value = f.small || '';
   $('f-goal').replaceChildren(new Option('No goal', ''), ...goals.map((g) => new Option(g.name, g.id))); $('f-goal').value = f.goal || '';
   if ($('f-goal').selectedIndex < 0) $('f-goal').value = '';
+  $('goalbox').hidden = !goals.length;
   $('f-link').value = Object.hasOwn(LINKS, f.link || '') ? f.link : '';
   $('f-steps').value = (f.steps || []).join('\n'); $('f-mode').value = f.mode || 'loop';
   kindChange();
@@ -578,12 +587,13 @@ function read() {
   return { name: $('f-name').value.trim(), area: document.querySelector('[name=area]:checked').value, days: ALL.filter((d) => $('day-' + d).checked), date: once ? $('f-date').value : '', time: $('f-time').value,
     monthly: mon ? Math.min(31, Math.max(1, Math.round(+$('f-monthly').value) || 1)) : 0, pri: +document.querySelector('[name=pri]:checked').value, must: $('f-must').checked, mins: mins > 0 ? Math.min(mins, 600) : 0, small: $('f-small').value.trim(), goal: $('f-goal').value, steps, mode: steps.length ? $('f-mode').value : '', link: $('f-link').value };
 }
-function openSheet(t, draft) {
+function openSheet(t, draft, g) {
   editing = t ? t.id : null;
-  $('sheettitle').textContent = t ? 'Edit task' : 'Add a task';
+  $('sheettitle').textContent = t ? 'Edit task' : g ? `Add a task to “${g.name}”` : 'Add a task';
   $('del').hidden = !t;
   fill(draft || t || { name: '', area: 'plan', days: ALL, date: '', time: '' });
   const now = t?.steps?.length && step(t, today()); $('f-hint').textContent = now ? `This task changes each time. Today it shows “${now}”. Edit those lines under “What to do each time” below.` : '';
+  if (g) $('f-goal').value = g.id;
   $('more').open = !!now;
   $('sheet').showModal();
 }
@@ -618,7 +628,7 @@ const often = (t) => t.date ? nice(t.date, { month: 'long', day: 'numeric' }) : 
 function renderPlan() {
   const now = today(), live = tasks.filter((t) => !t.ended && !(t.date && doneDays(t).length));
   const week = live.filter((t) => !t.off && !t.date && !t.monthly).reduce((a, t) => a + (t.mins || 0) * t.days.length, 0);
-  $('load').textContent = !tasksLive || !goalsLive ? 'Loading your plan' : week ? `Once everything has started, this takes about ${Math.round(week / 30) / 2} hours a week. Pause anything that’s too much.` : 'Goals keep your tasks together. Add one, then pick it when you edit a task.';
+  $('load').textContent = !tasksLive || !goalsLive ? 'Loading your plan' : week ? `Once everything has started, this takes about ${Math.round(week / 30) / 2} hours a week. Pause anything that’s too much.` : goals.length ? 'Add tasks under each goal. They show up on Today and the dashboard on their days.' : 'Goals keep your tasks together. Add one, then add the tasks that get you there.';
   $('addgoal').disabled = !goalsLive;
   const known = new Set(goals.map((g) => g.id)), sets = [...goals, { id: '', name: 'Everything else', aim: '' }];
   const box = $('goals');
@@ -626,7 +636,7 @@ function renderPlan() {
     const mine = live.filter((t) => (known.has(t.goal) ? t.goal : '') === g.id).sort((a, b) => (a.date ? 1 : 0) - (b.date ? 1 : 0) || a.date.localeCompare(b.date) || a.created.localeCompare(b.created) || byTime(a, b));
     if (!g.id && !mine.length) return null;
     const sec = document.createElement('section');
-    sec.innerHTML = '<div class="gh"><h2></h2><button class="quiet">Edit</button></div><p class="soft"></p><ul></ul>';
+    sec.innerHTML = '<div class="gh"><h2></h2><button class="quiet">Edit</button></div><p class="soft"></p><ul></ul><div class="gadd"><button class="line">Add a task</button><button class="quiet">Choose from my tasks</button></div>';
     sec.querySelector('h2').textContent = g.name;
     let hit = 0, all = 0;
     for (let i = 1; i <= 7; i++) { const d = shift(now, -i); for (const t of mine) if (due(t, d)) { all++; if (done(t, d)) hit++; } }
@@ -634,6 +644,10 @@ function renderPlan() {
     for (const k in APPS) if (mine.some((t) => appOf(t) === k)) { const a = Object.assign(document.createElement('a'), { href: APPS[k].url, target: '_blank', rel: 'noopener', textContent: `Open the ${APPS[k].name} app`, className: 'applink' }); sec.querySelector('p').after(a); }
     const eb = sec.querySelector('.gh button');
     if (g.id) { eb.onclick = () => openGoal(g); eb.setAttribute('aria-label', 'Edit goal: ' + g.name); } else eb.remove();
+    const [one, many] = sec.querySelectorAll('.gadd button');
+    one.disabled = !tasksLive; one.onclick = () => openSheet(null, null, g.id ? g : null); one.setAttribute('aria-label', g.id ? `Add a task to ${g.name}` : 'Add a task without a goal');
+    if (g.id && live.some((t) => t.goal !== g.id)) { many.onclick = () => openPick(g); many.setAttribute('aria-label', `Choose from my tasks for ${g.name}`); } else many.remove();
+    sec.querySelector('ul').hidden = !mine.length;
     for (const t of mine) {
       const li = document.createElement('li');
       li.innerHTML = '<button class="sys"><b></b><small></small></button><button class="pause" role="switch"><i></i></button>';
@@ -651,6 +665,20 @@ function renderPlan() {
   box.replaceChildren(...parts);
   if (focus >= 0) box.querySelectorAll('button')[focus]?.focus({ preventScroll: true });
 }
+// Bring tasks that already exist under a goal
+function openPick(g) {
+  const name = new Map(goals.map((x) => [x.id, x.name])), list = tasks.filter((t) => !t.ended && !(t.date && doneDays(t).length) && t.goal !== g.id).sort((a, b) => name.has(a.goal) - name.has(b.goal) || a.name.localeCompare(b.name));
+  $('picktitle').textContent = `Choose tasks for “${g.name}”`;
+  $('picklist').replaceChildren(...list.map((t) => { const l = mk('label', 'check'), i = mk('input'), s = mk('span', '', t.name); i.type = 'checkbox'; i.value = t.id; s.append(mk('small', '', [often(t), name.has(t.goal) ? 'now under ' + name.get(t.goal) : ''].filter(Boolean).join(', '))); l.append(i, s); return l; }));
+  $('pickform').onsubmit = (e) => {
+    e.preventDefault(); $('pick').close();
+    const ids = [...$('picklist').querySelectorAll(':checked')].map((x) => x.value), old = tasks.filter((t) => ids.includes(t.id)); if (!old.length) return;
+    const set = (l) => { tasks = tasks.map((x) => l.find((y) => y.id === x.id) || x); render(); l.forEach(put); };
+    set(old.map((t) => ({ ...t, goal: g.id }))); undo(`Added ${old.length} ${old.length === 1 ? 'task' : 'tasks'} to “${g.name}”`, () => set(old));
+  };
+  $('pick').showModal();
+}
+$('pickclose').onclick = () => $('pick').close();
 let goalId = null;
 function openGoal(g) {
   goalId = g?.id || null;
@@ -797,10 +825,11 @@ function renderTrack(now) {
   $('say7').textContent = metric === 'd' && !out ? 'Set up your deficit to see this chart.' : (past.length ? (metric === 'd' ? `Total ${sum < 0 ? 'surplus' : 'deficit'} ${big(Math.abs(sum))} over ${past.length} logged ${past.length === 1 ? 'day' : 'days'} before today.` : `Average ${show(sum / past.length)} over ${past.length} logged ${past.length === 1 ? 'day' : 'days'} before today.`) : 'Days fill in here as you log food.') + (line ? ` The dashed line is your ${show(line)} goal.` : '');
 }
 document.querySelectorAll('.seg3 button').forEach((b) => { b.onclick = () => { metric = b.dataset.m; renderTrack(today()); }; });
-$('dwork').onclick = () => { const d = today(), v = worked(d); $('wkcal').value = v || ''; $('wksay').textContent = num(info(d).moveCal) ? `Your Move app has ${big(info(d).moveCal)} from your watch. A number here replaces it for today.` : 'Use the number from your watch or gym machine.'; $('workbox').showModal(); };
+$('dwork').onclick = () => { const d = today(), v = worked(d); $('wkcal').value = v || ''; $('wksay').textContent = num(info(d).moveCal) ? `Your Move app has ${big(info(d).moveCal)}. A number here replaces it for today.` : 'Use the number from your watch or gym machine.'; $('workbox').showModal(); };
 $('wkclose').onclick = () => $('workbox').close();
 $('wkform').onsubmit = (e) => { e.preventDefault(); patchDay(today(), { burn: Math.max(0, Math.round(+$('wkcal').value) || 0) }); $('workbox').close(); };
 
+const MOVES = [['strength', /\b(gym|workout|work out|strength|lift|weights|exercise)/i], ['stretch', /\bstretch/i], ['cardio', /\b(walk|run|jog|cardio|bike|cycling|swim|yoga|sport|hike|dance|exercise)/i]];
 function renderDay() {
   const now = today(), list = listFor(now), n = list.filter((t) => done(t, now)).length, mon = mondayOf(now), week = Array.from({ length: 7 }, (_, i) => shift(mon, i));
   const focus = document.activeElement?.closest?.('.hc'), hold = focus && [focus.dataset.id, document.activeElement.className];
@@ -825,9 +854,13 @@ function renderDay() {
   $('macros').replaceChildren(...[['c', 'Carbs'], ['f', 'Fat']].map(([k, name]) => { const v = sumOf(now, k), a = num(prefs[k]), e = mk('div', 'mac ' + k); e.append(mk('span', '', name), mk('b', '', trim(v) + ' g')); if (a) { e.append(mk('small', '', `of ${a} g`)); const m = mk('div', 'meter'), i = mk('i'); i.style.width = Math.min(100, v / a * 100) + '%'; m.append(i); e.append(m); } return e; }));
   $('meals').replaceChildren(...(ate.length ? ate.map((x, i) => { const li = mk('li'), q = num(x.q) || 1, b = mk('button', 'round'); li.append(mk('b', '', x.n + (q !== 1 ? ` × ${trim(q)}` : '')), mk('span', '', `${Math.round(num(x.k) * q)} cal`)); b.innerHTML = ico('<path d="M7 7l10 10M17 7L7 17"/>'); b.setAttribute('aria-label', 'Remove ' + x.n); b.onclick = () => { const was = meals(now); patchDay(now, { food: was.filter((_, j) => j !== i) }); undo(`Removed ${x.n}`, () => patchDay(now, { food: was })); }; li.append(b); return li; }) : [mk('li', 'none', 'Nothing logged yet today.')]));
   // movement
-  const mv = tasks.filter((t) => t.area === 'move' && (t.link || t.mins)); let plan = 0, did = 0;
-  $('mvweek').replaceChildren(...week.map((d) => { const l = mv.filter((t) => due(t, d)), h = l.filter((t) => done(t, d)).length; plan += l.length; did += h; const e = mk('div', h ? 'did' : d < now && l.length ? 'miss' : l.length ? 'open' : 'rest'), i = mk('i'); if (h) i.innerHTML = ico(TICK); e.append(mk('small', '', nice(d, { weekday: 'narrow' })), i, mk('small', '', h ? `${h} of ${l.length}` : l.length ? d < now ? 'Missed' : `${l.length} to do` : 'Rest')); return e; }));
-  $('mvsay').textContent = plan ? `${did} of ${plan} sessions done` : 'Nothing planned this week'; $('mvbar').style.width = plan ? did / plan * 100 + '%' : 0;
+  const mv = tasks.filter((t) => t.area === 'move' && (t.link || t.mins)); let plan = 0, did = 0, spent = 0; const logs = [];
+  $('mvweek').replaceChildren(...week.map((d) => { const l = mv.filter((t) => due(t, d)), h = l.filter((t) => done(t, d)).length, w = moved(d), time = w.reduce((a, x) => a + num(x.m), 0); plan += l.length; did += h; for (const x of w) { logs.unshift([d, x]); spent += num(x.m); } const e = mk('div', h || w.length ? 'did' : d < now && l.length ? 'miss' : l.length ? 'open' : 'rest'), i = mk('i'); if (h || w.length) i.innerHTML = ico(TICK); e.append(mk('small', '', nice(d, { weekday: 'narrow' })), i, mk('small', '', w.length ? time ? time + ' min' : 'Logged' : h ? `${h} of ${l.length}` : l.length ? d < now ? 'Missed' : `${l.length} to do` : 'Rest')); return e; }));
+  $('mvsay').textContent = [logs.length ? `${logs.length} logged in Move${spent ? ', ' + long(spent) : ''}.` : '', plan ? `${did} of ${plan} planned sessions done.` : ''].filter(Boolean).join(' ') || 'Nothing planned or logged this week'; $('mvbar').style.width = plan ? did / plan * 100 + '%' : 0; $('mvbar').parentNode.hidden = !plan;
+  $('mvlog').replaceChildren(...logs.slice(0, 5).map(([d, x]) => { const li = mk('li'); li.append(mk('b', '', x.n), mk('span', '', [d === now ? 'Today' : nice(d, { weekday: 'short' }), x.m ? long(x.m) : ''].filter(Boolean).join(', '))); return li; })); $('mvlog').hidden = !logs.length;
+  // A plain “Go to the gym” task doesn't know about Move yet: offer to connect it once something like it was logged today.
+  const pair = tasks.map((t) => [t, !t.ended && !t.off && !t.link && due(t, now) && !done(t, now) && MOVES.find(([k, re]) => re.test(t.name) && moved(now).some((x) => x.k === k))?.[0]]).find(([, k]) => k);
+  $('mvlink').hidden = !pair; if (pair) { $('mvlink').textContent = `Tick “${pair[0].name}” from Move`; $('mvlink').onclick = () => { swap({ ...pair[0], link: pair[1] }); follow(); undo(`“${pair[0].name}” now ticks itself when you log it in Move`, () => swap(pair[0])); }; }
   drawWeight(now);
 }
 function drawWeight(now) {

@@ -122,7 +122,7 @@ async function body(req, max = MAX_DOC * 2) {
   try { return JSON.parse(Buffer.concat(parts).toString('utf8') || '{}'); } catch { throw new Stop(400, 'invalid_argument', 'That could not be read.'); }
 }
 const goodName = (n) => { const s = typeof n === 'string' ? n.trim() : ''; if (!s || s.length > 40) throw new Stop(400, 'name', 'Enter a name of up to 40 letters.'); return s; };
-const goodPass = (p) => { if (typeof p !== 'string' || p.length < 10 || p.length > 200) throw new Stop(400, 'pass', 'Choose a password with at least 10 characters.'); return p; };
+const goodPass = (p) => { if (typeof p !== 'string' || p.length < 3 || p.length > 200) throw new Stop(400, 'pass', 'Choose a password with at least 3 characters.'); return p; };
 const slow = () => { throw new Stop(429, 'slow', 'Too many tries. Wait 15 minutes, then try again.'); };
 
 async function api(req, res, url) {

@@ -1,0 +1,25 @@
+services:
+  little-worlds:
+    build: .
+    image: little-worlds
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports: ["${BIND:-127.0.0.1}:${PORT:-8080}:8080"]
+    environment:
+      WEATHER_AT: "${WEATHER_AT:-}"
+    volumes: ["./data:/data"]      # everything you save lives in this folder on the server
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+
+  # Only with "docker compose --profile web up -d": a public https address for DOMAIN.
+  caddy:
+    profiles: [web]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from "${DOMAIN:-localhost}" --to little-worlds:8080
+    ports: ["80:80", "443:443"]
+    volumes: ["./caddy:/data"]
+    depends_on: [little-worlds]

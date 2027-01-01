@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Worlds</title>
+<link rel="stylesheet" href="/fonts/main.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="trip/trip.css">
+<link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"><script src="/bridge.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="gl"><stop offset="0" stop-color="#F9DFA0" stop-opacity=".6"/><stop offset="1" stop-color="#F9DFA0" stop-opacity="0"/></radialGradient><linearGradient id="dk" gradientUnits="userSpaceOnUse" x1="0" y1="-80" x2="0" y2="400"><stop offset="0" stop-color="#C3B6D2"/><stop offset="1" stop-color="#C3B6D2" stop-opacity="0"/></linearGradient></defs></svg>
+<header class="top">
+  <button id="goback" class="back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <a class="brand" href="#today">Little Worlds</a>
+  <nav aria-label="Views">
+    <a href="#today" data-v="today">Today</a>
+    <a href="#plan" data-v="plan">Plan</a>
+    <a href="#dashboard" data-v="dashboard">Dashboard</a>
+    <a href="#world" data-v="world">World</a>
+    <a href="#year" data-v="year">Year</a>
+  </nav>
+  <claude-share></claude-share>
+</header>
+
+<main id="today" class="view">
+  <section class="scene" aria-live="polite">
+    <svg id="scene" role="img" preserveAspectRatio="xMidYMax slice"></svg>
+    <p class="wx" hidden></p>
+    <p class="stop" id="stop" hidden></p>
+  </section>
+  <section class="list">
+    <div class="datebar">
+      <button id="prev" class="icon" aria-label="Previous day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div><h1 id="date"></h1><p id="count" class="soft"></p></div>
+      <button id="next" class="icon" aria-label="Next day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <p id="note" class="note" role="status">Loading your list</p>
+    <ul id="tasks"></ul>
+    <button id="sorted" class="main" hidden>Done moving</button>
+    <button id="plus" class="line" aria-expanded="false" aria-controls="adder" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add something</button>
+    <div id="adder" hidden>
+      <form id="quick"><label for="q" class="vh">Add a task in your own words</label><input id="q" maxlength="120" autocomplete="off" placeholder="Like a walk at 5pm" disabled><button id="qadd" class="main" disabled>Add</button></form>
+      <div id="suggest" hidden><div id="chips"></div></div>
+      <div class="ways"><button id="add" class="quiet" disabled>More options</button><button id="hard" class="quiet" hidden>Hard day? Shrink the list</button></div>
+    </div>
+    <button id="past" class="line" aria-expanded="false" hidden></button>
+    <div id="starter" hidden>
+      <h2>Start with a few of these</h2>
+      <p class="soft">Untick any you don’t want. You can change them later.</p>
+      <ul id="ideas"></ul>
+      <button id="addideas" class="main">Add these to my list</button>
+    </div>
+  </section>
+  <div id="linked"></div>
+  <div id="dock" role="group" aria-label="Your other apps"></div>
+</main>
+
+<main id="world" class="view" hidden>
+  <svg id="big" role="img" preserveAspectRatio="xMidYMax slice"></svg>
+  <div id="clock" class="clock"><p id="time"></p><p id="wdate"></p><p id="wcount"></p><p id="wstop"></p></div>
+  <p class="wx" hidden></p>
+  <div id="look" class="look" hidden>
+    <div aria-live="polite"><h2 id="lookname"></h2><p id="lookstep"></p></div>
+    <select id="jump" aria-label="Choose a day" hidden></select>
+    <button id="step" class="main">Next step</button>
+    <a class="quiet" href="#year">All months</a>
+  </div>
+</main>
+
+<main id="plan" class="view" hidden>
+  <h1>Your plan</h1>
+  <p id="load" class="soft" role="status">Loading your plan</p>
+  <div id="goals"></div>
+  <button id="addgoal" class="main" disabled>Add a goal</button>
+  <p class="soft" style="margin-top:32px"><a href="/account" style="color:inherit">Account, backups and people</a></p>
+</main>
+
+<main id="dashboard" class="view" hidden>
+  <section class="pond">
+    <div class="wet"><i class="l1"></i><i class="l2"></i></div>
+    <canvas id="pondc" role="img"></canvas>
+    <i class="edge"></i>
+    <div class="greet"><h1 id="dhello"></h1><p id="dsub" role="status"></p></div>
+    <div class="dtabs" role="group" aria-label="Dashboard view"><button data-t="day">Day</button><button data-t="week">Week</button><button data-t="month">Month</button></div>
+  </section>
+  <p id="dnote" class="soft"></p>
+  <div id="dash">
+    <div id="dday">
+      <div class="wide">
+      <section class="pc habits">
+        <div class="pch"><h2>Today</h2><div id="garland"></div><button id="dedit" class="line" aria-pressed="false">Edit cards</button><button id="dadd" class="round" aria-label="Add a task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+        <form id="dquick"><label for="dq" class="vh">Add a task in your own words</label><input id="dq" maxlength="120" autocomplete="off" placeholder="Add anything, like library books Friday 5pm"><button class="main">Add</button></form>
+        <div id="hcards"></div>
+      </section>
+      <section class="pc track"><div class="pch"><h2>Calories and protein</h2><button id="fset" class="quiet"></button></div>
+        <div id="tiles">
+          <div class="tile ros"><h3>Calories eaten</h3><div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle id="kring" class="go" cx="60" cy="60" r="50" pathLength="100"/></svg><p><b id="fk"></b><small id="fkt"></small></p></div><p id="kleft"></p></div>
+          <div class="tile lav"><h3>Calorie deficit</h3><p class="fig"><b id="dgap"></b> <span id="dkt"></span></p><dl id="dsum"></dl><p id="dleft"></p><button id="dset" class="main">Set it up</button><button id="dwork" class="quiet"></button></div>
+          <div class="tile grn"><h3>Protein</h3><div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle id="pring" class="go" cx="60" cy="60" r="50" pathLength="100"/></svg><p><b id="pk"></b><small id="pkt"></small></p></div><p id="pleft"></p></div>
+        </div>
+        <div class="pch seven"><h3>Last 7 days</h3><div class="seg3" role="group" aria-label="What the chart shows"><button data-m="k">Calories</button><button data-m="d">Deficit</button><button data-m="p">Protein</button></div></div>
+        <div id="chart7"></div><p id="say7" class="soft"></p></section>
+      <section class="pc food"><div class="pch"><h2>Food today</h2><button id="fadd" class="main">Add food</button></div><div id="macros"></div><ul id="meals"></ul></section>
+      </div>
+      <div class="side">
+      <section class="pc water"><h2>Drink water</h2><p id="wsay"></p><svg id="glass" viewBox="0 0 200 190" aria-hidden="true"><defs><clipPath id="gc"><path d="M38 12h124l-15 160q-1 10-11 10H64q-10 0-11-10z"/></clipPath></defs><g clip-path="url(#gc)"><g id="wfill"><path d="M-60 8q25-12 50 0t50 0 50 0 50 0 50 0 50 0 50 0V220H-60z" class="w1"/><path d="M-60 14q25 11 50 0t50 0 50 0 50 0 50 0 50 0 50 0V220H-60z" class="w2"/></g></g><path d="M38 12h124l-15 160q-1 10-11 10H64q-10 0-11-10z" class="rim"/><path d="M54 30l10 118" class="shine"/></svg><div class="pour"><button id="wless" class="round" aria-label="One glass less"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="wmore" class="main">Pour a glass</button></div></section>
+      <section class="pc mood"><h2>How do you feel?</h2><div id="moods" role="group" aria-label="Your mood today"></div><div id="moodweek"></div></section>
+      <section class="pc moves"><h2>Movement this week</h2><p id="mvsay"></p><div id="mvweek"></div><div class="meter"><i id="mvbar"></i></div><a class="applink" href="/move/">Open the Move app</a></section>
+      <section class="pc weigh"><div class="pch"><h2>Weight trend</h2></div><p class="fig"><b id="wt"></b> <span id="wtt"></span></p><div id="wchart"></div><form id="wform"><label for="wlb" class="vh">Today’s weight in pounds</label><input id="wlb" type="number" step="0.1" min="50" max="700" inputmode="decimal" placeholder="Today, in lb"><button class="main">Log</button></form></section>
+      </div>
+    </div>
+    <div id="dweek">
+      <div class="datebar"><button id="kprev" class="icon" aria-label="Previous week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="kname"></h2><button id="knext" class="icon" aria-label="Next week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      <div id="cal"></div>
+    </div>
+    <div id="dmon">
+      <div class="datebar"><button id="dprev" class="icon" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="dmonth"></h2><button id="dnext" class="icon" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      <dl id="stats"></dl>
+      <section><h2>Each day</h2><p id="dread" class="soft" aria-live="polite"></p><div id="bars"></div></section>
+      <section><h2>Habits</h2><p class="soft key"><span><i class="c did"></i>Done</span><span><i class="c miss"></i>Missed</span><span><i class="c rest"></i>Not planned</span></p><div id="habits"></div></section>
+      <section id="dgoals"><h2>Goals, last 30 days</h2><ul></ul></section>
+      <section id="dnextup"><h2>Coming up</h2><ul></ul></section>
+    </div>
+  </div>
+</main>
+<dialog id="foodbox" aria-labelledby="ftitle">
+  <h2 id="ftitle">Add food</h2>
+  <label for="fq">Search, or type your own</label><input id="fq" maxlength="60" autocomplete="off" placeholder="Dal, roti, paneer">
+  <div id="flist"></div>
+  <details id="fown"><summary>Add something else</summary><form id="fform"><div class="nums"><label>Calories<input id="fo-k" type="number" min="0" max="5000" inputmode="numeric" required></label><label>Protein, g<input id="fo-p" type="number" min="0" max="500" step="0.1" inputmode="decimal"></label><label>Carbs, g<input id="fo-c" type="number" min="0" max="900" step="0.1" inputmode="decimal"></label><label>Fat, g<input id="fo-f" type="number" min="0" max="500" step="0.1" inputmode="decimal"></label></div><button class="main">Add it</button></form></details>
+  <p class="soft">Numbers are estimates for home cooking.</p>
+  <button id="fclose" class="quiet">Done</button>
+</dialog>
+<dialog id="workbox" aria-labelledby="wktitle"><form id="wkform"><h2 id="wktitle">Workout calories today</h2><p class="soft" id="wksay"></p><label for="wkcal">Calories burned</label><input id="wkcal" type="number" min="0" max="5000" inputmode="numeric" required><div class="acts"><span></span><button type="button" id="wkclose" class="quiet">Cancel</button><button class="main">Save</button></div></form></dialog>
+<dialog id="aims" aria-labelledby="atitle">
+  <h2 id="atitle">Daily targets</h2><p class="soft">Leave any of these empty if you don’t want a target.</p>
+  <form id="aform"><div class="nums"><label>Calories<input id="ai-k" type="number" min="0" max="9000" inputmode="numeric"></label><label>Protein, g<input id="ai-p" type="number" min="0" max="500" inputmode="numeric"></label><label>Carbs, g<input id="ai-c" type="number" min="0" max="900" inputmode="numeric"></label><label>Fat, g<input id="ai-f" type="number" min="0" max="500" inputmode="numeric"></label><label>Glasses of water<input id="ai-w" type="number" min="1" max="30" inputmode="numeric"></label></div><p id="ai-hint" class="soft"></p>
+    <h3>Calorie deficit</h3><p class="soft">What you burn minus what you eat.</p><div class="nums"><label>Burned on a normal day<input id="ai-b" type="number" min="0" max="9000" inputmode="numeric"></label><label>Deficit goal<input id="ai-d" type="number" min="0" max="2000" inputmode="numeric"></label></div>
+    <details id="bodybox"><summary>Estimate what I burn</summary><div class="nums"><label>Weight, lb<input id="bo-w" type="number" step="0.1" min="50" max="700" inputmode="decimal"></label><label>Age<input id="bo-a" type="number" min="18" max="110" inputmode="numeric"></label><label>Height, feet<input id="bo-ft" type="number" min="3" max="8" inputmode="numeric"></label><label>Inches<input id="bo-in" type="number" min="0" max="11.5" step="0.5" inputmode="decimal"></label><label>Formula<select id="bo-s"><option value="f">Women</option><option value="m">Men</option></select></label><label>Body fat %, if you know it<input id="bo-bf" type="number" min="3" max="70" step="0.1" inputmode="decimal"></label></div><button type="button" id="bo-go" class="line">Work it out</button><p id="bo-say" class="soft" role="status"></p></details>
+    <p id="ai-low" class="err" role="status"></p><div class="acts"><span></span><button type="button" id="aclose" class="quiet">Cancel</button><button class="main">Save</button></div></form>
+</dialog>
+
+<main id="year" class="view" hidden>
+  <h1>Twelve months, twelve little worlds</h1>
+  <p class="soft">Open a month to preview how it fills in. Your own progress shows in the month you’re in.</p>
+  <div id="months"></div>
+</main>
+
+<dialog id="sheet" aria-labelledby="sheettitle">
+  <form id="form">
+    <h2 id="sheettitle">Add a task</h2>
+    <label for="f-name">What do you want to do?</label>
+    <input id="f-name" maxlength="80" required autocomplete="off" aria-describedby="f-hint">
+    <p id="f-hint" class="soft"></p>
+    <fieldset><legend>Part of life</legend><div id="areas"></div></fieldset>
+    <fieldset><legend>When</legend>
+      <div class="seg"><label><input type="radio" name="kind" value="repeat" id="f-repeat" checked><span>Weekly</span></label><label><input type="radio" name="kind" value="month" id="f-month"><span>Monthly</span></label><label><input type="radio" name="kind" value="once" id="f-once"><span>Just once</span></label></div>
+      <div id="days"></div>
+      <div id="oncebox" hidden><label for="f-date">Day</label><input id="f-date" type="date"></div>
+      <div id="monthbox" hidden><label for="f-monthly">Day of the month</label><input id="f-monthly" type="number" min="1" max="31" inputmode="numeric"></div>
+    </fieldset>
+    <label for="f-time">Time, if it has one</label>
+    <input id="f-time" type="time">
+    <fieldset><legend>Priority</legend><div class="seg"><label><input type="radio" name="pri" value="1" id="p-1"><span>First</span></label><label><input type="radio" name="pri" value="2" id="p-2" checked><span>Normal</span></label><label><input type="radio" name="pri" value="3" id="p-3"><span>Later</span></label></div></fieldset>
+    <details id="more"><summary>More options</summary>
+      <label for="f-goal">Goal</label><select id="f-goal"></select>
+      <label for="f-mins">Minutes it takes</label><input id="f-mins" type="number" min="0" max="600" inputmode="numeric">
+      <label for="f-small">Small version for a hard day</label><input id="f-small" maxlength="80" autocomplete="off">
+      <label class="check"><input id="f-must" type="checkbox">Keep it on the list even on a hard day</label>
+      <label for="f-link">Tick this off from a linked app</label><select id="f-link"></select>
+      <label for="f-steps">What to do each time, one per line</label><textarea id="f-steps" rows="5"></textarea>
+      <label for="f-mode">How to use those lines</label><select id="f-mode"><option value="loop">In order, then start again</option><option value="stay">In order, then keep the last one</option><option value="stop">In order, then finish the task</option><option value="week">One for each weekday, Monday first</option></select>
+    </details>
+    <p id="err" class="err" role="alert"></p>
+    <div class="acts"><button type="button" id="del" class="quiet" hidden>Delete</button><span></span><button type="button" id="cancel" class="quiet">Cancel</button><button class="main">Save</button></div>
+  </form>
+</dialog>
+<dialog id="menu" aria-labelledby="menuname">
+  <h2 id="menuname"></h2>
+  <button id="m-small"></button><a id="m-open">Open the Move app</a><button id="m-edit">Edit the task</button><button id="m-skip"></button><button id="m-del"></button><button id="m-top">Do this first</button><button id="m-up">Move up</button><button id="m-down">Move down</button><button id="m-sort">Drag to reorder</button><button id="m-later">Move to tomorrow</button><button id="m-close" class="soft">Close</button>
+</dialog>
+<dialog id="goal" aria-labelledby="goaltitle">
+  <form id="goalform">
+    <h2 id="goaltitle">Add a goal</h2>
+    <label for="g-name">Goal</label><input id="g-name" maxlength="80" required autocomplete="off">
+    <label for="g-aim">What does done look like?</label><input id="g-aim" maxlength="200" autocomplete="off">
+    <div class="acts"><button type="button" id="g-del" class="quiet">Delete</button><span></span><button type="button" id="g-cancel" class="quiet">Cancel</button><button class="main">Save</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+<script src="worlds.js"></script>
+<script src="trip/windows.js"></script>
+<script src="trip/trip.js" data-base="trip/"></script>
+<script src="pond/pond.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

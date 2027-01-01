@@ -1,0 +1,24 @@
+.trip .mv{transition:transform 3s cubic-bezier(.3,0,.2,1)}.trip .fade{transition:opacity 2.5s}
+.trip .puff{transform-box:fill-box;transform-origin:center;animation:tr-puff 7s linear infinite}
+@keyframes tr-puff{0%{transform:translate(0,0) scale(.22);opacity:0}6%{opacity:.95}55%{opacity:.7}100%{transform:translate(var(--x),var(--y)) scale(var(--s));opacity:0}}
+.trip .drift{animation:tr-drift 60s ease-in-out infinite alternate}@keyframes tr-drift{from{transform:translateX(-160px)}to{transform:translateX(160px)}}
+.trip .bob{animation:tr-bob 3.5s ease-in-out infinite alternate}@keyframes tr-bob{from{transform:translateY(-3px) rotate(-.6deg)}to{transform:translateY(4px) rotate(.8deg)}}.trip .bob,.trip .flick{transform-box:fill-box;transform-origin:50% 100%}
+.trip .flick{animation:tr-flick .7s ease-in-out infinite alternate}@keyframes tr-flick{from{transform:scale(1,.88)}to{transform:scale(.92,1.1)}}
+.trip .fall{animation:tr-fall 1.4s linear infinite}@keyframes tr-fall{to{stroke-dashoffset:-260}}
+.trip .snow{animation:tr-snow 14s linear infinite}@keyframes tr-snow{from{transform:translate(0,-1250px)}to{transform:translate(-120px,0)}}
+.trip .sway{animation:tr-sway 22s ease-in-out infinite alternate}@keyframes tr-sway{from{transform:translateX(-70px) scaleY(.94)}to{transform:translateX(70px) scaleY(1.05)}}
+.trip .rise{animation:tr-rise 16s linear infinite}@keyframes tr-rise{from{transform:translate(0,120px);opacity:0}12%{opacity:1}80%{opacity:1}to{transform:translate(var(--x),-760px);opacity:0}}
+.trip .spin{transform-box:fill-box;transform-origin:center;animation:tr-spin 12s linear infinite}@keyframes tr-spin{to{transform:rotate(360deg)}}
+.trip .swim{animation:tr-swim 12s ease-in-out infinite alternate}@keyframes tr-swim{from{transform:translate(50px,10px)}to{transform:translate(-90px,-14px)}}
+.trip .shoot{animation:tr-shoot 7s linear infinite both}@keyframes tr-shoot{0%{transform:translate(0,0);opacity:0}2%{opacity:1}12%{transform:translate(420px,-207px);opacity:0}100%{transform:translate(420px,-207px);opacity:0}}
+.trip .beam{animation:tr-beam 9s ease-in-out infinite alternate}@keyframes tr-beam{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+.trip .wisp{animation:tr-wisp 2.8s linear infinite}@keyframes tr-wisp{0%{transform:translateY(8px);opacity:0}40%{opacity:.8}100%{transform:translateY(-16px);opacity:0}}
+.trip .fly{animation:tr-fly 6s ease-in-out infinite alternate}@keyframes tr-fly{0%{transform:translate(0,0);opacity:.15}50%{opacity:1}100%{transform:translate(var(--x),var(--y));opacity:.4}}
+.trip .rain{animation:tr-rain .9s linear infinite}@keyframes tr-rain{from{transform:translate(110px,-1250px)}to{transform:translate(0,0)}}
+.trip .pedal{animation:tr-pedal .8s ease-in-out infinite alternate}@keyframes tr-pedal{to{transform:translateY(-3px)}}
+.trip .blink{transform-box:fill-box;transform-origin:center;animation:tr-blink 5s infinite}@keyframes tr-blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+.trip .burst{transform-box:fill-box;transform-origin:center;animation:tr-burst 3.8s ease-out infinite both}@keyframes tr-burst{0%{transform:scale(.05);opacity:0}8%{opacity:1}45%{transform:scale(1);opacity:1}80%,100%{transform:scale(1.08) translateY(16px);opacity:0}}
+.trip .palm{animation:tr-palm 4s ease-in-out infinite}@keyframes tr-palm{0%,70%,100%{transform:none}80%{transform:translate(4px,-3px)}90%{transform:none}}
+.trip .wig{animation:tr-wig 1.6s steps(2) infinite}@keyframes tr-wig{to{opacity:.2}}
+.trip.still *{transition:none!important}
+@media(prefers-reduced-motion:reduce){.trip *{transition:none!important}.trip :is(.drift,.bob,.flick,.fall,.snow,.sway,.spin,.swim,.shoot,.beam,.wisp,.fly,.rain,.pedal,.blink,.burst,.palm,.wig){animation:none}.trip .rise{animation-play-state:paused}.trip .puff{animation-play-state:paused}}

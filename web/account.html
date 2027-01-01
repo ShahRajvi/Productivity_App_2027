@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Account, Little Worlds</title>
+<link rel="stylesheet" href="/fonts/main.css"><link rel="stylesheet" href="/login.css"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"></head>
+<body><main><p><a href="/">Back to Little Worlds</a></p><h1 id="hi">Account</h1><p class="err" id="err" role="alert"></p>
+<section><h2>Bring your data across</h2><p>In each app inside Claude, press “Download my data”. Then pick those files here, all together or one at a time. Entries you already have with the same id are replaced; nothing else is removed.</p><input id="files" type="file" accept=".json,application/json" multiple aria-label="Data files"><p id="brought" role="status"></p></section>
+<section><h2>Your data</h2><p id="count"></p><a class="btn" href="/api/export" download>Download everything</a><p class="soft">The server also keeps a copy for each of the last 14 days, in the data folder under backups.</p></section>
+<section><h2>Muse and other assistants</h2><p>A key lets an assistant add recipes and workouts. It can’t change or delete anything, or see the rest of your data.</p><ul id="keys"></ul>
+<form id="kf" class="row"><label>Who is it for?<input id="klabel" maxlength="40" placeholder="Muse"></label><button>Make a key</button></form>
+<div id="made" hidden><p><b>Copy this key now. It won’t be shown again.</b> Enter it in the assistant’s own settings, not in a chat.</p><code id="key"></code><p>Address for a custom MCP server:</p><code id="mcp"></code><p>API description:</p><code id="spec"></code></div></section>
+<section id="family" hidden><h2>People</h2><p>Each person gets their own private lists.</p><ul id="people"></ul><form id="pf" class="row"><label>Add someone<input id="pname" maxlength="40" placeholder="Their name"></label><button>Make a link</button></form><div id="link" hidden><p>Send them this link. It works once, for 7 days.</p><code id="url"></code></div></section>
+<p><button id="out">Sign out</button></p></main><script src="/account.js"></script></body></html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Worlds Meals</title>
+<link rel="stylesheet" href="/fonts/main.css">
+<link rel="stylesheet" href="app.css">
+<style>#r-saved{display:none}</style><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"><script src="/bridge.js"></script>
+</head>
+<body>
+<header class="top">
+  <a id="goback" class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <a class="brand" href="#today">Meals</a>
+  <nav aria-label="Views"><a href="#today" data-v="today">Today</a><a href="#week" data-v="week">Week</a><a href="#groceries" data-v="groceries">Groceries</a><a href="#recipes" data-v="recipes">Recipes</a></nav>
+  <claude-share></claude-share>
+</header>
+<p id="note" class="note" role="status">Loading your meals</p>
+
+<main id="today" class="view">
+  <div class="scene"><svg id="thali" viewBox="0 0 400 270" role="img"></svg></div>
+  <div class="col">
+    <h1 id="count"></h1><p id="left" class="soft"></p>
+    <p id="soak" class="tell" hidden></p>
+    <div id="lists"></div>
+    <section id="prep" hidden><h2>Cook ahead</h2><p class="soft">An hour or two now makes the next four days quicker.</p><div id="preps"></div></section>
+  </div>
+</main>
+
+<main id="week" class="view" hidden>
+  <div class="bar"><h1>Your week</h1><button id="mix" class="line">Mix up this week</button></div>
+  <div id="span"><button id="prev" class="line" aria-label="Week before">‹</button><b id="range"></b><button id="next" class="line" aria-label="Week after">›</button><button id="back" class="quiet">Back to this week</button></div>
+  <p class="soft">Tap a meal to see the recipe, change it or move it.</p>
+  <div id="grid"></div>
+</main>
+
+<main id="groceries" class="view" hidden>
+  <div class="bar"><h1>Groceries</h1><div class="seg" role="group" aria-label="Which week"><button id="g-this">This week</button><button id="g-next">Next week</button></div></div>
+  <div class="people"><span>Cooking for</span><button class="line" id="p-less" aria-label="One person fewer">−</button><b id="p-n"></b><button class="line" id="p-more" aria-label="One person more">+</button></div>
+  <p id="g-left" class="soft"></p>
+  <form id="g-form"><label for="g-name">Add something else</label><div class="row"><input id="g-name" maxlength="60" autocomplete="off" required><button class="main">Add</button></div></form>
+  <div id="g-list"></div>
+  <p id="staples" class="soft"></p>
+</main>
+
+<main id="recipes" class="view" hidden>
+  <div class="bar"><h1>Recipes</h1><div class="row"><button id="r-saved" class="line">From Instagram</button><button id="r-add" class="line">Add your own</button></div></div>
+  <input id="r-find" type="search" placeholder="Search by name or ingredient" aria-label="Search recipes by name or ingredient" autocomplete="off">
+  <div id="r-slots" class="chips" role="group" aria-label="Which meal"></div>
+  <div id="r-list"></div>
+  <p class="soft">Vegetarian, no eggs. Calories and protein are estimates for one serving.</p>
+</main>
+
+<dialog id="recipe" aria-labelledby="c-name"><h2 id="c-name" tabindex="-1"></h2><p id="c-facts" class="soft"></p><p id="c-soak" class="tell" hidden></p>
+  <h3 id="c-for"></h3><ul id="c-ing"></ul><h3 id="c-how">Steps</h3><ol id="c-steps"></ol>
+  <div id="c-put"><h3>Put it on a day</h3><select id="c-slot" aria-label="Which meal"></select><div id="c-days" class="two"></div></div>
+  <a id="c-link" class="item">Open the post</a><button id="c-edit" class="item">Edit this recipe</button><button id="c-no" class="item"></button><button id="c-close" class="item soft">Close</button></dialog>
+<dialog id="menu" aria-labelledby="m-name"><h2 id="m-name"></h2><p id="m-at" class="soft"></p>
+  <button id="m-see" class="item">See the recipe</button><button id="m-pick" class="item">Choose a different meal</button><button id="m-move" class="item">Swap with another day</button><div id="m-days" class="two" hidden></div>
+  <button id="m-out" class="item">Eating out</button><button id="m-off" class="item">Skip this meal</button><button id="m-auto" class="item">Back to the suggested meal</button><button id="m-close" class="item soft">Close</button></dialog>
+<dialog id="pick" aria-labelledby="k-title"><h2 id="k-title"></h2>
+  <form id="k-form"><label for="k-name">Type a meal, or pick one below</label><div class="row"><input id="k-name" maxlength="70" autocomplete="off"><button class="main">Add</button></div></form>
+  <div id="k-list"></div><button id="k-close" class="item soft">Close</button></dialog>
+<dialog id="sheet" aria-labelledby="s-title"><form id="form">
+  <h2 id="s-title"></h2>
+  <label for="f-name">Name</label><input id="f-name" maxlength="70" required autocomplete="off">
+  <fieldset><legend>Good for</legend><div id="f-slots"></div></fieldset>
+  <label for="f-ing">Ingredients for one serving, one per line</label><textarea id="f-ing" rows="6" placeholder="100 g paneer"></textarea>
+  <label for="f-steps">Steps, one per line</label><textarea id="f-steps" rows="6"></textarea>
+  <div class="four"><div><label for="f-mins">Minutes</label><input id="f-mins" type="number" min="0" max="600" inputmode="numeric"></div><div><label for="f-k">Calories</label><input id="f-k" type="number" min="0" max="3000" inputmode="numeric"></div><div><label for="f-p">Protein, g</label><input id="f-p" type="number" min="0" max="300" inputmode="numeric"></div></div>
+  <label class="check"><input id="f-keeps" type="checkbox">Good as leftovers the next day</label>
+  <p id="err" class="err" role="alert"></p>
+  <div class="acts"><button type="button" id="del" class="quiet warn">Delete</button><span></span><button type="button" id="cancel" class="quiet">Cancel</button><button class="main">Save</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+<script src="recipes.js"></script>
+<script src="saved.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

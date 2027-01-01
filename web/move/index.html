@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Worlds Move</title>
+<link rel="stylesheet" href="/fonts/main.css">
+<link rel="stylesheet" href="app.css">
+<style>#r-saved{display:none}</style><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"><script src="/bridge.js"></script>
+</head>
+<body>
+<header class="top">
+  <a id="goback" class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <a class="brand" href="#today">Move</a>
+  <nav aria-label="Views"><a href="#today" data-v="today">Today</a><a href="#routines" data-v="routines">Routines</a><a href="#history" data-v="history">History</a></nav>
+  <claude-share></claude-share>
+</header>
+<p id="note" class="note" role="status">Loading your log</p>
+
+<main id="today" class="view">
+  <div class="cards">
+    <section class="card" id="stretchcard">
+      <div class="art"><svg id="art" viewBox="0 0 120 96" aria-hidden="true"></svg></div>
+      <div class="in"><h1 id="s-name"></h1><p id="s-info" class="soft"></p>
+      <div class="row"><button id="s-go" class="main">Start stretching</button><button id="s-pick" class="quiet">Pick another area</button></div>
+      <div id="s-areas" class="chips" hidden></div></div>
+    </section>
+    <section class="card" id="workcard">
+      <div class="in"><h2 id="w-name"></h2><p id="w-info" class="soft"></p><ul id="w-moves" class="plain"></ul>
+      <div class="row"><button id="w-go" class="main"></button><button id="w-other" class="quiet">Another routine</button></div>
+      <div id="w-list" class="chips" hidden></div></div>
+    </section>
+  </div>
+  <div class="row quick"><button id="gym" class="line">I went to the gym</button><button id="walk" class="line">Log a walk</button><button id="other" class="line">Log something else</button><button id="watch" class="line">From my watch</button></div>
+  <section id="week"><h2>This week</h2><p id="streak" hidden></p><div id="strip"></div><p id="sum" class="soft"></p></section>
+</main>
+
+<main id="stretch" class="view" hidden>
+  <div class="art big"><svg id="pose" viewBox="0 0 120 96" aria-hidden="true"></svg></div>
+  <div class="play">
+    <h1 id="p-name"></h1><p id="p-side"></p><p id="p-how"></p>
+    <p id="p-time" role="timer"></p><div class="bar"><i id="p-bar"></i></div><p id="p-left" class="soft"></p>
+    <div class="row mid"><button id="p-back" class="quiet">Back</button><button id="p-pause" class="main">Pause</button><button id="p-skip" class="quiet">Skip</button></div>
+    <div class="row mid"><button id="p-sound" class="quiet" aria-pressed="true">Chime on</button><button id="p-end" class="quiet">Finish early</button></div>
+  </div>
+</main>
+
+<main id="workout" class="view" hidden>
+  <div class="wh"><div><h1 id="k-name"></h1><p id="k-time" class="soft"></p></div><label class="check"><input type="checkbox" id="k-gym">At the gym</label></div>
+  <div id="k-moves"></div>
+  <button id="k-add" class="line">Add an exercise</button>
+  <label for="k-note">Notes</label><textarea id="k-note" rows="2" maxlength="600"></textarea>
+  <p id="k-err" class="err" role="alert"></p>
+  <div class="row"><button id="k-done" class="main">Finish and save</button><button id="k-drop" class="quiet">Discard</button></div>
+</main>
+
+<main id="routines" class="view" hidden>
+  <h1>Routines</h1><p class="soft">They take turns, so the next one is always ready.</p>
+  <div id="r-list"></div><div class="row"><button id="r-add" class="main" disabled>Add a routine</button><button id="r-saved" class="line" disabled>From Instagram</button></div>
+  <h2 class="gap">Stretch week</h2><p class="soft">Ten minutes a day, a different area each day.</p>
+  <div id="r-week"></div>
+</main>
+
+<main id="history" class="view" hidden>
+  <div class="mh"><button id="h-prev" class="icon" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="h-month"></h1><button id="h-next" class="icon" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <p id="h-sum" class="soft"></p>
+  <div id="h-cal"></div>
+  <p class="key"><span><i class="k-did"></i>Workout day</span></p>
+  <div id="h-list"></div>
+</main>
+
+<dialog id="log" aria-labelledby="l-title"><form id="l-form">
+  <h2 id="l-title">Log an activity</h2>
+  <label for="l-kind">What did you do?</label><select id="l-kind"></select>
+  <label for="l-day">Day</label><input id="l-day" type="date" required>
+  <label for="l-mins">Minutes</label><input id="l-mins" type="number" min="0" max="900" inputmode="numeric">
+  <label class="check" id="l-gymbox"><input type="checkbox" id="l-gym">At the gym</label>
+  <label for="l-note">Notes</label><textarea id="l-note" rows="2" maxlength="600"></textarea>
+  <p id="l-err" class="err" role="alert"></p>
+  <div class="acts"><button type="button" id="l-del" class="quiet warn">Delete</button><span></span><button type="button" id="l-cancel" class="quiet">Cancel</button><button class="main">Save</button></div>
+</form></dialog>
+<dialog id="import" aria-labelledby="i-title"><form id="i-form">
+  <h2 id="i-title">Bring in watch workouts</h2>
+  <label for="i-ask">1. Send this to Claude in the app on your phone</label><textarea id="i-ask" rows="5" readonly></textarea>
+  <button type="button" id="i-copy" class="line">Copy the message</button>
+  <label for="i-text">2. Paste Claude’s answer here</label><textarea id="i-text" rows="5"></textarea>
+  <p id="i-say" class="soft" role="status"></p>
+  <div class="acts"><span></span><button type="button" id="i-cancel" class="quiet">Cancel</button><button id="i-add" class="main">Add them</button></div>
+</form></dialog>
+<dialog id="rout" aria-labelledby="t-title"><form id="t-form">
+  <h2 id="t-title">Add a routine</h2>
+  <label for="t-name">Name</label><input id="t-name" maxlength="60" required autocomplete="off">
+  <label for="t-moves">Exercises, one per line</label><textarea id="t-moves" rows="8" placeholder="Squats, 3 x 10, 25 lb&#10;Plank, 3 x 30 sec"></textarea>
+  <p class="soft hint">Write the name, then sets x reps, then a weight if you use one.</p>
+  <p id="t-err" class="err" role="alert"></p>
+  <div class="acts"><button type="button" id="t-del" class="quiet warn">Delete</button><span></span><button type="button" id="t-cancel" class="quiet">Cancel</button><button class="main">Save</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+<script src="stretches.js"></script>
+<script src="saved.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

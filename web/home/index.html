@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Worlds Home</title>
+<link rel="stylesheet" href="/fonts/main.css">
+<link rel="stylesheet" href="app.css">
+<link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"><script src="/bridge.js"></script>
+</head>
+<body>
+<header class="top">
+  <a id="goback" class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <a class="brand" href="#today">Home</a>
+  <nav aria-label="Views"><a href="#today" data-v="today">Today</a><a href="#calendar" data-v="calendar">Calendar</a><a href="#chores" data-v="chores">All chores</a></nav>
+  <claude-share></claude-share>
+</header>
+<p id="note" class="note" role="status">Loading your chores</p>
+
+<main id="today" class="view">
+  <div class="scene"><svg id="house" viewBox="0 0 400 236" role="img"></svg></div>
+  <div class="col">
+    <h1 id="count"></h1><p id="left" class="soft"></p>
+    <p id="trash" class="tell" hidden></p>
+    <div id="lists"></div>
+    <section id="clear" class="card" hidden>
+      <h2>This week’s declutter</h2><p id="c-area"></p>
+      <div class="row"><button id="c-done" class="main"></button><button id="c-swap" class="quiet">Pick another area</button><button id="c-new" class="quiet" aria-expanded="false">Add an area</button></div>
+      <div id="c-areas" class="chips" hidden></div>
+      <form id="c-form" hidden><label for="c-name">Area to declutter</label><div class="row"><input id="c-name" maxlength="60" autocomplete="off" placeholder="Like the hall closet" required><button class="main">Add</button></div></form>
+    </section>
+    <section id="week"><div class="wk"><h2>This week</h2><a href="#calendar">Open the calendar</a></div><p id="streak" hidden></p><div id="strip"></div></section>
+  </div>
+</main>
+
+<main id="calendar" class="view" hidden>
+  <div class="bar"><h1>Chore calendar</h1><div class="seg" role="group" aria-label="What to show"><button id="by-date">Calendar</button><button id="by-week">Usual week</button></div></div>
+  <p id="c-help" class="soft"></p>
+  <div id="span"><button id="prev" class="line" aria-label="Week before">‹</button><b id="range"></b><button id="next" class="line" aria-label="Week after">›</button><button id="back" class="quiet">Back to this week</button></div>
+  <div id="grid"></div>
+  <p id="daily" class="soft"></p>
+</main>
+
+<main id="chores" class="view" hidden>
+  <h1>All chores</h1><p id="load" class="soft"></p>
+  <div id="all"></div>
+  <button id="add" class="main" disabled>Add a chore</button>
+  <section id="ideas"><h2>Easy to forget</h2><p class="soft">Tap one to add it. You can change the day afterwards.</p><div id="idealist"></div></section>
+</main>
+
+<dialog id="sheet" aria-labelledby="s-title"><form id="form">
+  <h2 id="s-title">Add a chore</h2>
+  <label for="f-name">Chore</label><input id="f-name" maxlength="70" required autocomplete="off">
+  <label for="f-room">Room</label><select id="f-room"></select>
+  <label for="f-slot">Time of day</label><select id="f-slot"><option value="morning">Morning</option><option value="any">Any time</option><option value="evening">Evening</option></select>
+  <label for="f-how">How often</label><select id="f-how"><option value="days">On certain days</option><option value="gap">Every so many days</option><option value="none">Only when I add it to the calendar</option></select>
+  <div id="days" role="group" aria-label="Days"></div>
+  <div id="gapbox"><label for="f-gap">Days between</label><input id="f-gap" type="number" min="2" max="365" inputmode="numeric"></div>
+  <label for="f-mins">Minutes it takes</label><input id="f-mins" type="number" min="0" max="300" inputmode="numeric">
+  <div id="areabox"><label for="f-areas">Areas to take turns, one per line</label><textarea id="f-areas" rows="8"></textarea></div>
+  <p id="err" class="err" role="alert"></p>
+  <div class="acts"><button type="button" id="del" class="quiet warn">Delete</button><span></span><button type="button" id="cancel" class="quiet">Cancel</button><button class="main">Save</button></div>
+</form></dialog>
+<dialog id="menu" aria-labelledby="m-name"><h2 id="m-name"></h2><button id="m-move">Move to another day</button><button id="m-skip">Not today</button><button id="m-edit">Edit the chore</button><button id="m-close" class="soft">Close</button></dialog>
+<dialog id="place" aria-labelledby="p-name"><h2 id="p-name"></h2><p id="p-at" class="soft"></p><h3>Move to</h3><div id="p-days"></div>
+  <button id="p-swap">Choose a different chore</button><button id="p-off"></button><button id="p-edit">Edit the chore</button><button id="p-close" class="soft">Close</button></dialog>
+<dialog id="pick" aria-labelledby="k-title"><h2 id="k-title"></h2><p id="k-at" class="soft"></p>
+  <form id="k-form"><label for="k-name">Type a chore, or pick one below</label><div class="row"><input id="k-name" maxlength="70" autocomplete="off"><button class="main">Add</button></div></form>
+  <div id="k-list"></div><button id="k-close" class="soft">Close</button></dialog>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+<script src="house.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

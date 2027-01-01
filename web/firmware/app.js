@@ -13,7 +13,9 @@ const add = (s, n) => { const d = day(s); d.setDate(d.getDate() + n); return ymd
 const diff = (a, b) => Math.round((day(b) - day(a)) / 864e5);
 const say = (s, o = { month: "short", day: "numeric" }) => day(s).toLocaleDateString("en-US", o);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-const start = () => S.settings.main?.start || P.start;
+/* On your own server a new person's course waits until they start it. */
+const going = () => !window.LW_FRESH || !!S.settings.main?.start;
+const start = () => S.settings.main?.start || (window.LW_FRESH ? add(ymd(), -((day(ymd()).getDay() + 6) % 7)) : P.start);
 const rawWeek = () => Math.floor(diff(start(), ymd()) / 7) + 1;
 const week = () => Math.min(P.weeks, Math.max(1, rawWeek()));
 const weekStart = n => add(start(), (n - 1) * 7);
@@ -74,6 +76,7 @@ const dayModule = s => TOPIC[s.topics[0]]?.m || byId[TASKS[s.builds[0]]?.m] || M
 const setDay = p => Store.save("days", ymd(), p);
 
 V.today = () => {
+  if (!going()) return `<section class="band read stackv"><h1>A 16-week firmware course</h1><p>Nothing is scheduled yet. Start the course to get a study session for each day, or look around first under Plan and Learn.</p><div class="row"><button class="pri" id="begin" data-act="begin" ${off()}>Start the course this week</button></div></section>`;
   const raw = rawWeek(), cur = week(), n = wk ?? cur, mods = M.filter(m => m.weeks[0] <= n && m.weeks[1] >= n), s = today(), plan = s || { ...planDay() }, st = steps(plan);
   const late = Object.entries(TASKS).filter(([id, t]) => t.week < Math.min(raw, P.weeks + 1) && !done(id)).length;
   const h = hrs(mins(inWeek(cur))), last = Object.entries(S.sessions).sort((a, b) => a[1].at < b[1].at ? 1 : -1).slice(0, 4);
@@ -105,7 +108,7 @@ const lesson = id => { const T = TOPIC[id], m = T ? T.m : byId[TASKS[id].m], L =
     <div class="row between" style="margin-top:26px">${i ? `<a class="btn" href="#${L[i - 1][0]}">Previous</a>` : "<span></span>"}${L[i + 1] ? `<a class="btn" href="#${L[i + 1][0]}">Next: ${txt(TASKS[L[i + 1][0]].title.length > 44 ? "build step" : TASKS[L[i + 1][0]].title)}</a>` : ""}</div></section>`; };
 
 const PROMPTS = ["What did you decide today, and which option did you reject?", "What surprised you, and what would you check first next time?", "Explain today’s topic to a new team member in five sentences.", "Which assumption did today’s work rest on, and how would you test it?", "Where would this go wrong in a shipped product, and who would notice?"];
-V.session = () => { const s = today(); if (!s) return `<section class="band read stackv"><h1>No session yet today</h1><button class="pri" id="go" data-act="go" ${off()}>Start today’s session</button></section>`;
+V.session = () => { if (!going()) return V.today(); const s = today(); if (!s) return `<section class="band read stackv"><h1>No session yet today</h1><button class="pri" id="go" data-act="go" ${off()}>Start today’s session</button></section>`;
   if (Q?.ret) return runner();
   const st = steps(s), i = Math.min(s.pos || 0, st.length - 1), x = st[i], rail = `<div class="rail">${st.map((y, k) => `<button id="s${k}" data-act="step" data-n="${k}" class="${y.ok ? "ok" : ""}" ${k === i ? `aria-current="step"` : ""}>${y.t}</button>`).join("")}</div>`;
   const nav = (label, a = "next1", more = "") => `<div class="row between bar">${i ? `<button id="sb" data-act="step" data-n="${i - 1}">Back</button>` : "<span></span>"}<div class="row">${more}<button class="pri" id="sn" data-act="${a}">${label}</button></div></div>`;
@@ -191,7 +194,7 @@ const studied = d => !!S.days[d]?.finishedAt || Object.values(S.sessions).some(s
 const tell = () => { if (!embed || !Store.ready()) return; const to = ymd(), from = add(to, -13), days = {};
   for (let d = from; d <= to; d = add(d, 1)) if (studied(d)) days[d] = { study: true };
   const m = { app: "firmware", v: 1, from, to, days }, key = JSON.stringify(m); if (key !== told) { told = key; embed.emit(m); } };
-const card = () => { const s = today(), plan = s || planDay(), st = steps(plan).slice(0, -1), all = !plan.topics.length && !plan.builds.length;
+const card = () => { if (!going()) return `<div class="mini"><p>The course hasn’t been started yet. Open the full app to begin.</p></div>`; const s = today(), plan = s || planDay(), st = steps(plan).slice(0, -1), all = !plan.topics.length && !plan.builds.length;
   return `<div class="mini"><p><b>${rawWeek() < 1 ? "Starts " + say(start()) : rawWeek() > P.weeks ? "The 16 weeks are over" : "Week " + rawWeek()}</b>${studied(ymd()) ? ". Done for today." : all ? "" : !s && !hoursOn(ymd()) ? ". A rest day in your schedule." : `, about ${hrs(st.reduce((a, x) => a + (x.ok ? 0 : x.m), 0))} hours left today`}</p>
     ${all ? "<p>You have finished every topic and build.</p>" : `<ol>${st.map(x => `<li class="${x.ok ? "ok" : ""}"><b>${x.t}</b><span>${txt(x.d)}</span><small>${x.ok ? "done" : x.m + " min"}</small></li>`).join("")}</ol>`}</div>`; };
 window.claude?.use?.("embed").then(e => { embed = e; inset = !!e?.input?.(); document.body.classList.toggle("inset", inset); if (inset) e.fit?.(true); lastHtml = ""; paint(true); }, () => {});
@@ -211,6 +214,7 @@ function paint(force) {
 let dl = null; window.claude?.use?.("downloads").then(x => { dl = x; lastHtml = ""; paint(); }, () => {});
 
 const act = {
+  begin: () => { Store.save("settings", "main", { start: start() }); scrollTo(0, 0); },
   wk: b => { wk = +b.dataset.n === week() ? null : +b.dataset.n; },
   unlog: b => Store.remove("sessions", b.dataset.id),
   quiz: b => { const m = byId[b.dataset.m]; begin("quiz", shuffle(m.quiz.map(q => q[0])).slice(0, +b.dataset.n), m.id); },
@@ -250,7 +254,7 @@ let nt = {}; const saveNotes = el => { clearTimeout(nt[el.dataset.notes]); const
 main.addEventListener("input", e => { const t = e.target; if (t.matches("[data-draft]")) D[t.id] = t.value; if (t.dataset.notes) { D[t.id] = t.value; saveNotes(t); } });
 main.addEventListener("change", e => { const t = e.target, now = new Date().toISOString(); if (t.closest(".fig")) return; Store.clearNote();
   if (t.dataset.tick) mark(t.dataset.tick, t.checked);
-  if (t.dataset.day) { const a = [...(S.settings.main?.days || P.days)]; a[+t.dataset.day] = Math.max(0, Math.min(12, +t.value || 0)); if (S.settings.main) Store.save("settings", "main", { days: a }); else Store.save("settings", "main", { start: start(), days: a }); }
+  if (t.dataset.day) { const a = [...(S.settings.main?.days || P.days)]; a[+t.dataset.day] = Math.max(0, Math.min(12, +t.value || 0)); if (S.settings.main || !going()) Store.save("settings", "main", { days: a }); else Store.save("settings", "main", { start: start(), days: a }); }
   if (t.dataset.finish) Store.save("modules", t.dataset.finish, { finished: t.checked ? now : null });
   if (t.id === "start" && /^\d{4}-\d\d-\d\d$/.test(t.value)) { const d = day(t.value); d.setDate(d.getDate() - (d.getDay() + 6) % 7); wk = null; Store.save("settings", "main", { start: ymd(d) }); paint(true); } });
 main.addEventListener("toggle", e => { if (e.target.id) e.target.open ? open.add(e.target.id) : open.delete(e.target.id); }, true);

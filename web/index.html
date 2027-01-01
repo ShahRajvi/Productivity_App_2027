@@ -33,7 +33,7 @@
   <section class="list">
     <div class="datebar">
       <button id="prev" class="icon" aria-label="Previous day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div><h1 id="date"></h1><p id="count" class="soft"></p></div>
+      <div><h1 id="date"></h1><p id="count" class="soft"></p><a id="logged" href="#dashboard" hidden></a></div>
       <button id="next" class="icon" aria-label="Next day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <p id="note" class="note" role="status">Loading your list</p>
@@ -90,7 +90,7 @@
     <div id="dday">
       <div class="wide">
       <section class="pc habits">
-        <div class="pch"><h2>Today</h2><div id="garland"></div><button id="dedit" class="line" aria-pressed="false">Edit cards</button><button id="dadd" class="round" aria-label="Add a task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+        <div class="pch"><h2><a href="#today" aria-label="Today, open the list">Today</a></h2><div id="garland"></div><button id="dedit" class="line" aria-pressed="false">Edit cards</button><button id="dadd" class="round" aria-label="Add a task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
         <form id="dquick"><label for="dq" class="vh">Add a task in your own words</label><input id="dq" maxlength="120" autocomplete="off" placeholder="Add anything, like library books Friday 5pm"><button class="main">Add</button></form>
         <div id="hcards"></div>
       </section>

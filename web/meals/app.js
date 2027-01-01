@@ -25,7 +25,7 @@ const MORNINGS = ['oats', 'besan', 'fruitbowl', 'toast', 'oats', 'poha', 'idli']
 //   shop/<monday>  { got: { <food>: amount bought }, extra: { <id>: name, '' once removed } }
 //   recipes/<id>   the person's own { name, slots, mins, k, p, c, f, keeps, lines: [ingredients], steps: [] }; from a saved post also
 //                  link, note, and for the grocery list buy: { <food>: amount } and also: [lines that match no food]
-//   state/main     { people, no: { <recipe>: true } not suggested any more }
+//   state/main     { people, auto: true when a new person on their own server asked for filled weeks, no: { <recipe>: true } not suggested any more }
 let days = {}, shop = {}, mine = {}, state = {}, live = {}, cols = {}, embed = null, inset = false, fault = '', slow = false, view = 'today', toastTimer;
 const KINDS = ['days', 'shop', 'recipes', 'state'], queue = {};
 const ready = () => KINDS.every((k) => live[k]);
@@ -55,7 +55,10 @@ function choose(id, s, n) {
   if (!noThanks(id)) return id;
   const rest = Object.values(RECIPES).filter((r) => r.slots.includes(s) && !noThanks(r.id)); return rest.length ? rest[((n % rest.length) + rest.length) % rest.length].id : '';
 }
+// On your own server a new person's weeks stay empty until they ask for suggestions.
+const fills = () => !window.LW_FRESH || state.auto === true;
 function suggested(d, s) {
+  if (!fills()) return '-';
   const n = apart('2027-01-04', d), day = ((n % 7) + 7) % 7, wk = Math.floor(n / 7);
   if (s === 'l') { const last = meal(shift(d, -1), 'd'); if (last.r?.keeps && last.r.slots.includes('l')) return 'l:' + last.r.id; }
   const id = choose(s === 'd' ? DINNERS[((wk % 3) + 3) % 3][day] : s === 'b' ? MORNINGS[day] : s === 's' ? SNACKS[day] : LUNCHES[((n % 3) + 3) % 3], s, n);
@@ -116,6 +119,7 @@ function soaks(d) {
 }
 const about = (m) => [m.left ? 'leftovers' : m.r?.mins ? m.r.mins + ' min' : '', num(m.r?.p) ? num(m.r.p) + ' g protein' : ''].filter(Boolean).join(', ');
 function renderToday() {
+  begin[0].hidden = !ready() || fills();
   const d = today(), all = S4.map((s) => [s, meal(d, s)]), real = all.filter(([, m]) => m.v !== '-'), done = real.filter(([s]) => ate(d, s)).length;
   $('thali').innerHTML = THALI(Object.fromEntries(S4.map((s) => [s, ate(d, s)]))); $('thali').setAttribute('aria-label', `Your thali: ${done} of ${real.length} meals eaten`);
   $('count').textContent = !ready() ? 'Today’s meals' : real.length && done === real.length ? 'A good day of eating' : 'Today’s meals';
@@ -136,9 +140,18 @@ function renderToday() {
 
 // ---- week
 let first = '', dayPick = null;
+const begin = ['today', 'week'].map((v) => {   // the choice a new person gets, on both pages
+  const box = el('div', 'begin'), b = el('button', 'main', 'Fill my weeks'); box.hidden = true;
+  box.append(el('p', 'soft', 'Pick dishes from Recipes, or let the app fill every week with vegetarian meals you can swap.'), b);
+  b.onclick = () => { patch('state', 'main', { auto: true }); toast('Your weeks are filled in', () => patch('state', 'main', { auto: false })); };
+  (v === 'today' ? $('lists').parentNode : $('week')).insertBefore(box, $(v === 'today' ? 'lists' : 'grid')); return box;
+});
+const quit = el('button', 'quiet', 'Stop filling my weeks'); quit.hidden = true; $('week').append(quit);
+quit.onclick = () => { patch('state', 'main', { auto: false }); toast('Only the meals you picked or ate are kept', () => patch('state', 'main', { auto: true })); };
 function renderWeek() {
+  begin[1].hidden = !ready() || fills(); quit.hidden = !window.LW_FRESH || !ready() || !fills();
   const t = today(), mon = first || monday(t); $('range').textContent = `${nice(mon, { month: 'short', day: 'numeric' })} to ${nice(shift(mon, 6), { month: 'short', day: 'numeric' })}`;
-  $('back').hidden = mon === monday(t); $('mix').hidden = shift(mon, 6) < t; $('mix').disabled = !ready(); $('mix').textContent = mon === monday(t) ? 'Mix up this week' : 'Mix up the week';
+  $('back').hidden = mon === monday(t); $('mix').hidden = shift(mon, 6) < t || !fills(); $('mix').disabled = !ready(); $('mix').textContent = mon === monday(t) ? 'Mix up this week' : 'Mix up the week';
   $('grid').replaceChildren(...Array.from({ length: 7 }, (_, i) => {
     const d = shift(mon, i), c = el('section', 'day' + (d === t ? ' now' : d < t ? ' past' : '')), h = el('h2', '', nice(d, { weekday: 'long' })), list = el('div', 'items'); h.append(el('span', '', nice(d, { month: 'short', day: 'numeric' }))); if (d === t) h.append(el('small', '', 'Today'));
     if (ready()) for (const s of S4) {
@@ -159,7 +172,7 @@ $('mix').onclick = () => {
 let at = null;
 function openMenu(d, s) {
   at = [d, s]; const m = meal(d, s), past = d < today(); $('m-name').textContent = m.name; $('m-at').textContent = [`${SLOT[s]}, ${dayName(d)}`, about(m)].filter(Boolean).join(', ');
-  $('m-see').hidden = !m.r; $('m-move').hidden = past || ate(d, s) || m.left; $('m-days').hidden = true; $('m-out').hidden = m.v === 'o'; $('m-off').hidden = m.v === '-'; $('m-auto').hidden = !raw(d, s) || ate(d, s) || raw(d, s) === suggested(d, s);
+  $('m-see').hidden = !m.r; $('m-move').hidden = past || ate(d, s) || m.left; $('m-days').hidden = true; $('m-out').hidden = m.v === 'o'; $('m-off').hidden = m.v === '-'; $('m-auto').hidden = !raw(d, s) || ate(d, s) || raw(d, s) === suggested(d, s) || !fills();
   box('menu');
 }
 $('m-close').onclick = () => $('menu').close();

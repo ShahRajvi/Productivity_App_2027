@@ -59,6 +59,14 @@ const merge = (a, b) => { const o = { ...a }; for (const k of Object.keys(b)) if
 function pack(d) { if (!plain(d) || deep(d)) throw new Stop(400, 'invalid_argument'); const s = JSON.stringify(d); if (Buffer.byteLength(s) > MAX_DOC) throw new Stop(413, 'invalid_argument'); return s; }
 const putDoc = (...a) => q('INSERT INTO docs VALUES(?,?,?,?,?) ON CONFLICT(person,app,col,id) DO UPDATE SET body=excluded.body').run(...a);
 
+// A new person starts with nothing filled in. Someone who used Meals and Firmware before that rule, here or inside Claude, keeps the weeks and the course they had.
+function keepPlan(person, apps) {
+  const had = (app, col) => { const r = q('SELECT body FROM docs WHERE person=? AND app=? AND col=? AND id=?').get(person, app, col, 'main'); return r ? JSON.parse(r.body) : {}; };
+  if (apps.includes('meals')) { const s = had('meals', 'lists/state'); if (s.auto === undefined) putDoc(person, 'meals', 'lists/state', 'main', pack({ ...s, auto: true })); }
+  if (apps.includes('firmware')) { const s = had('firmware', 'settings'); if (!s.start) putDoc(person, 'firmware', 'settings', 'main', pack({ ...s, start: '2026-12-28' })); }
+}
+if (!fact('fresh')) inTurn(() => { for (const x of q('SELECT DISTINCT person FROM docs').all()) keepPlan(x.person, ['meals', 'firmware']); setFact('fresh', '1'); });
+
 // ---- live updates: every open page hears which list changed, and reads it again
 let rev = Date.now() * 1000; const ears = new Set();
 function changed(person, app, col) { rev++; const line = `data: ${JSON.stringify({ app, col, rev })}\n\n`; for (const e of ears) if (e.person === person || person === '*') e.res.write(line); return rev; }
@@ -172,13 +180,13 @@ async function api(req, res, url) {
   }
   if (way === 'GET export') {
     const apps = {}; for (const d of q('SELECT app,col,id,body FROM docs WHERE person=? ORDER BY app,col,id').all(me.id)) ((apps[d.app] ||= {})[d.col] ||= {})[d.id] = JSON.parse(d.body);
-    return json(res, 200, { schema: 'little-worlds/1', saved: new Date().toISOString(), apps }, { 'Content-Disposition': `attachment; filename="little-worlds-${new Date().toISOString().slice(0, 10)}.json"` });
+    return json(res, 200, { schema: 'little-worlds/1', from: 'server', saved: new Date().toISOString(), apps }, { 'Content-Disposition': `attachment; filename="little-worlds-${new Date().toISOString().slice(0, 10)}.json"` });
   }
   if (way === 'POST import') {
     const b = await body(req, MAX_IMPORT); if (b?.schema !== 'little-worlds/1' || !plain(b.apps)) throw new Stop(400, 'file', 'That isn’t a Little Worlds data file.');
     const rows = []; for (const app of Object.keys(b.apps)) { if (!plain(b.apps[app])) throw new Stop(400, 'file', 'That file is damaged.'); for (const col of Object.keys(b.apps[app])) { if (!plain(b.apps[app][col])) throw new Stop(400, 'file', 'That file is damaged.'); for (const id of Object.keys(b.apps[app][col])) { place(app, col, id); rows.push([me.id, app, col, id, pack(b.apps[app][col][id])]); } } }
     if (rows.length > MAX_DOCS) throw new Stop(413, 'quota_exceeded', 'That file holds too many entries.');
-    inTurn(() => rows.forEach((r) => putDoc(...r))); for (const k of new Set(rows.map((r) => r[1] + '\n' + r[2]))) changed(me.id, ...k.split('\n'));
+    inTurn(() => { rows.forEach((r) => putDoc(...r)); if (b.from !== 'server') keepPlan(me.id, Object.keys(b.apps)); }); for (const k of new Set([...rows.map((r) => r[1] + '\n' + r[2]), 'meals\nlists/state', 'firmware\nsettings'])) changed(me.id, ...k.split('\n'));
     return json(res, 200, { count: rows.length, apps: [...new Set(rows.map((r) => r[1]))] });
   }
   throw new Stop(404, 'not_found');

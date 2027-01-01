@@ -304,7 +304,10 @@ function render() {
   $('suggest').hidden = !offer.length;
   $('chips').replaceChildren(...offer.map((x) => { const b = Object.assign(document.createElement('button'), { textContent: x.name }); b.setAttribute('aria-label', 'Add ' + x.name); b.onclick = () => suggest(x); return b; }));
   const empty = live && !tasks.some((t) => !t.ended);
-  $('starter').hidden = !empty;
+  $('starter').hidden = !empty || !!window.LW_FRESH;   // on your own server a new person starts with an empty list
+  // what the dashboard knows about this day, in one line that opens it
+  const cups = num(info(day).water), cal = Math.round(sumOf(day, 'k')), want2 = eatAim();
+  $('logged').hidden = !live || day !== now || !(cups || cal); $('logged').textContent = [cups ? `${cups} of ${num(prefs.w) || 8} glasses` : '', cal ? `${cal.toLocaleString('en-US')}${want2 ? ' of ' + want2.toLocaleString('en-US') : ''} calories` : ''].filter(Boolean).join(', ');
   $('add').disabled = $('q').disabled = $('qadd').disabled = !live;
   $('note').textContent = fault || (!live ? (slow ? 'Still trying to reach your saved list. Check your connection.' : 'Loading your list') : '');
   if (!$('plan').hidden) renderPlan();
@@ -394,7 +397,8 @@ function openApp(sec) {
 }
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { const x = document.querySelector('.linked.open'); if (x) { openApp(null); x.btn.focus(); } } });
 async function mount() {
-  if ($('today').hidden) return;
+  // Also on the dashboard, where the Today page is parked out of sight, so work finished in another app ticks its card there too.
+  if ($('today').hidden && $('dashboard').hidden) return;
   for (const app in APPS) {
     if (mounted[app] || !tasks.some((t) => !t.ended && !t.off && appOf(t) === app)) continue;
     mounted[app] = true;
@@ -914,7 +918,7 @@ function route() {
   const v = i >= 0 ? 'world' : ['world', 'year', 'plan', 'dashboard'].includes(h) ? h : 'today';
   if (look !== (i >= 0 ? i : null)) { look = i >= 0 ? i : null; at = STEPS[i] ? 0 : 4; roll(); }
   for (const id of ['today', 'world', 'year', 'plan', 'dashboard']) $(id).hidden = id !== v;
-  document.body.classList.toggle('home', v === 'today');
+  document.body.classList.toggle('home', v === 'today'); $('today').classList.toggle('parked', v === 'dashboard'); $('today').inert = v !== 'today';
   const name = i >= 0 ? h : v; if (name === 'today') trail = []; else if (name === trail.at(-1)) trail.pop(); else if (name !== here) trail.push(here);
   here = name;
   document.querySelectorAll('nav a').forEach((a) => a.dataset.v === (i >= 0 ? 'year' : v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));

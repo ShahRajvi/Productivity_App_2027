@@ -56,7 +56,7 @@ The key can add recipes and workouts and read the names of those already there. 
 - **Backups:** the server keeps one copy for each of the last 14 days in `data/backups`. They are on the same disk, so also copy the `data` folder somewhere else now and then. To restore one, run `docker compose down`, delete `data/little-worlds.db-wal` and `data/little-worlds.db-shm` if they exist, copy the backup over `data/little-worlds.db`, and start again.
 - **Updates:** replace everything except `data` and `.env`, then run `docker compose up -d --build`.
 - **Forgotten password:** `docker compose exec little-worlds node server.mjs reset NAME`
-- **Another person:** add them on the Account page. Their lists are separate and private in the app. Whoever runs the server can still open the database file.
+- **Another person:** add them on the Account page. They start with nothing filled in: no tasks, chores, meals or study plan. Their lists are separate and private in the app. Whoever runs the server can still open the database file.
 
 ## What is different from the version in Claude
 

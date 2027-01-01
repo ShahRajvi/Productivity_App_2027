@@ -85,5 +85,6 @@
   };
   const downloads = { save: async ({ filename, data }) => { const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); } };
   const has = { db, user, embed, downloads };
+  window.LW_FRESH = true;   // a new person starts with nothing filled in
   window.claude = { use: async (n) => { if (n === 'user' || n === 'db') await own(); return has[n] || null; } };
 })();
